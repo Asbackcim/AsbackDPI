@@ -1,0 +1,70 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- TEMA 3: OBSİDİYEN MİNİMAL (Saf Koyu + İnce Neon Zümrüt) -->
+    <Color x:Key="ColorAccentPrimary">#10B981</Color>
+    <Color x:Key="ColorAccentSecondary">#34D399</Color>
+    <Color x:Key="ColorAccentEmerald">#10B981</Color>
+    <Color x:Key="ColorAccentDanger">#EF4444</Color>
+    <Color x:Key="ColorAccentWarning">#F59E0B</Color>
+    <Color x:Key="ColorHaloGlow">#10B981</Color>
+
+    <SolidColorBrush x:Key="BrushBgCanvas" Color="#09090B"/>
+    <SolidColorBrush x:Key="BrushBgSidebar" Color="#0C0C0F"/>
+    <SolidColorBrush x:Key="BrushBgCard" Color="#121216"/>
+    <SolidColorBrush x:Key="BrushBgCardAlt" Color="#16161B"/>
+    <SolidColorBrush x:Key="BrushBgElevated" Color="#1E1E25"/>
+    <SolidColorBrush x:Key="BrushBgInput" Color="#0D0D11"/>
+
+    <SolidColorBrush x:Key="BrushBorder" Color="#27272D"/>
+    <SolidColorBrush x:Key="BrushBorderSubtle" Color="#1B1B20"/>
+    <SolidColorBrush x:Key="BrushBorderAccent" Color="#10B981"/>
+
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="#FAFAFA"/>
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="#A1A1AA"/>
+    <SolidColorBrush x:Key="BrushTextMuted" Color="#71717A"/>
+
+    <SolidColorBrush x:Key="BrushAccentPrimary" Color="#10B981"/>
+    <SolidColorBrush x:Key="BrushAccentSecondary" Color="#34D399"/>
+    <SolidColorBrush x:Key="BrushAccentEmerald" Color="#10B981"/>
+    <SolidColorBrush x:Key="BrushAccentDanger" Color="#EF4444"/>
+    <SolidColorBrush x:Key="BrushAccentWarning" Color="#F59E0B"/>
+
+    <SolidColorBrush x:Key="BrushBadgeAccentBg" Color="#083326"/>
+    <SolidColorBrush x:Key="BrushBadgeEmeraldBg" Color="#083326"/>
+    <SolidColorBrush x:Key="BrushBadgeDangerBg" Color="#331114"/>
+
+    <LinearGradientBrush x:Key="BrushWindowBackdrop" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#121318" Offset="0.0"/>
+        <GradientStop Color="#09090B" Offset="0.5"/>
+        <GradientStop Color="#080F0C" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushPowerIdleGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1C1C22" Offset="0.0"/>
+        <GradientStop Color="#111115" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushPowerActiveGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#084C38" Offset="0.0"/>
+        <GradientStop Color="#05261D" Offset="1.0"/>
+    </LinearGradientBrush>
+
+    <RadialGradientBrush x:Key="BrushHaloIdle" GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#2EFFFFFF" Offset="0.0"/>
+        <GradientStop Color="#0EFFFFFF" Offset="0.55"/>
+        <GradientStop Color="#00FFFFFF" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <RadialGradientBrush x:Key="BrushHaloActive" GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#6610B981" Offset="0.0"/>
+        <GradientStop Color="#2210B981" Offset="0.55"/>
+        <GradientStop Color="#0010B981" Offset="1.0"/>
+    </RadialGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushPrimaryButtonGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#059669" Offset="0.0"/>
+        <GradientStop Color="#10B981" Offset="1.0"/>
+    </LinearGradientBrush>
+
+</ResourceDictionary>

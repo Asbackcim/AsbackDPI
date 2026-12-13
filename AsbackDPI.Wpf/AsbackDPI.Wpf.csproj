@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AsbackDPI.Core\AsbackDPI.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="engine\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="assets\**">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <Resource Include="assets\logo.png" />
+    <Resource Include="assets\banner.png" />
+    <Resource Include="assets\tactical_icon.png" />
+    <Resource Include="assets\brand_a.png" />
+    <Resource Include="assets\icons\power.png" />
+    <Resource Include="assets\icons\startup.png" />
+    <Resource Include="assets\icons\discord.png" />
+    <Resource Include="assets\icons\roblox.png" />
+    <Resource Include="assets\icons\bank.png" />
+    <Resource Include="assets\icons\radar.png" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+</Project>

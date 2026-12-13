@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AsbackDPI.Core/AsbackDPI.Core.csproj" />
+  <Project Path="AsbackDPI.Wpf/AsbackDPI.Wpf.csproj" />
+</Solution>

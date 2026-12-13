@@ -1,0 +1,14 @@
+ASBACKDPI 3.1 KURULUM
+
+1. ZIP dosyasini arkadasinin bilgisayarina kopyala ve tum icerigi yeni bir klasore cikart.
+2. Klasordeki install.cmd dosyasina cift tikla. Windows yonetici izni (UAC) isterse onayla.
+3. Kurulum tamamlaninca masaustundeki AsbackDPI v3.1 kisayolunu kullan.
+
+Kurulum Program Files altina dosyalari kopyalar ve masaustu kisayolu olusturur. Kurulum ve kaldirma proxy, DNS, ag adaptoru veya Defender ayari degistirmez; Defender istisnasi eklenmez. Kaldirma kisayolu Baslat menusundeki AsbackDPI klasorundedir.
+
+ONEMLI
+- Uygulama acilinca otomatik baglanma ayari aciktir; yonetici izniyle WinDivert cekirdek surucusunu kullanabilir ve internet trafigini isler.
+- Kaynak kod, WinDivert modunda baslarken/kapanirken Windows kullanici proxy ayarlarini temizliyor. Arkadasin ozel proxy/PAC ayari kullaniyorsa uygulamayi baslatmadan once bunu dikkate alin.
+- Bilgisayar, surucu, antivirüs ve internet saglayicisi farkliliklari nedeniyle kasma, ping artisi veya baglanti sorunu olmayacagi garanti edilemez. Sorun olursa uygulama penceresinden motoru durdurun ve uygulamayi kapatin.
+- Paket imzasizdir; Windows SmartScreen/antivirus uyarisi cikabilir. Yalnizca tanidiginiz kaynaktan geldiyse calistirin. Kurulum Defender istisnasi eklemiyor.
+- Paket .NET 10 ve WinDivert bilesenlerini icerir; kurulum sirasinda internetten bilesen indirmez.
