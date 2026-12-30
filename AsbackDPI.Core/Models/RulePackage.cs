@@ -215,7 +215,8 @@ namespace AsbackDPI.Core.Models
             string[] discord = {
                 "*.discord.com", "*.discordapp.com", "*.discordapp.net",
                 "*.discord.gg", "*.discord.media", "*.discordstatus.com",
-                "*.gateway.discord.gg", "*.cdn.discordapp.com"
+                "*.gateway.discord.gg", "*.cdn.discordapp.com",
+                "*.discordcdn.com"
             };
             foreach (var d in discord) discordPkg.Domains.Add(d);
             packages.Add(discordPkg);
@@ -245,7 +246,10 @@ namespace AsbackDPI.Core.Models
                 "*.arkoselabs.net",
                 "*.rbx.com",
                 "*.roblox.cn",
-                "*.simulprod.com"
+                "*.simulprod.com",
+                "*.rbxtrk.com",
+                "*.rbxinfra.net",
+                "*.rbxinfra.com"
             };
             foreach (var r in roblox) robloxPkg.Domains.Add(r);
             packages.Add(robloxPkg);

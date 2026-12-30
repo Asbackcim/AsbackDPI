@@ -19,6 +19,8 @@ namespace AsbackDPI.Core
             "config.json"
         );
 
+        private readonly Task<IspInfo> _ispInitTask;
+
         public AppConfig Config { get; private set; }
         public RuleEngine RuleEngine { get; }
         public DoHClient DoHClient { get; }
@@ -42,22 +44,37 @@ namespace AsbackDPI.Core
             PacServer = new PacServer(Config);
             ProxyManager = new SystemProxyManager(Config);
             Diagnostics = new DiagnosticService();
-            NativeRunner = new NativeDpiRunner(Config);
+            NativeRunner = new NativeDpiRunner(Config, ResolveEffectivePreset);
 
             if (Config.EnableWatchdog)
             {
                 FailSafeWatchdog.Register();
             }
 
-            _ = InitializeIspAsync();
+            _ispInitTask = InitializeIspAsync();
+        }
+
+        public Task<IspInfo> EnsureIspDetectedAsync() => _ispInitTask;
+
+        public IspPreset ResolveEffectivePreset()
+        {
+            return Config.Preset == IspPreset.AutoDetect
+                ? (DetectedIsp?.RecommendedPreset ?? IspPreset.MobileHotspot_NativeFrag)
+                : Config.Preset;
         }
 
         public async Task<IspInfo> InitializeIspAsync()
         {
             DetectedIsp = await IspDetector.DetectAsync();
-            if (Config.Preset == IspPreset.AutoDetect && DetectedIsp != null)
+            if (Config.Preset == IspPreset.AutoDetect &&
+                DetectedIsp != null &&
+                Config.EngineType == DpiEngineType.WinDivertKernel &&
+                NativeRunner.IsRunning &&
+                NativeRunner.ActivePreset.HasValue &&
+                NativeRunner.ActivePreset.Value != DetectedIsp.RecommendedPreset)
             {
-                Config.Preset = DetectedIsp.RecommendedPreset;
+                NativeRunner.Stop();
+                NativeRunner.Start();
             }
             return DetectedIsp ?? new IspInfo();
         }

@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
@@ -10,17 +13,24 @@ namespace AsbackDPI.Core.Engine
 {
     public class NativeDpiRunner
     {
+        private const string NativeFragArgs = "-p -q -r -s -f 2 -e 2 --native-frag";
+
         private readonly AppConfig _config;
+        private readonly Func<IspPreset>? _presetResolver;
         private Process? _process;
         private static readonly object _lock = new();
 
         public bool IsRunning => _process != null && !_process.HasExited;
         public bool DriverLocked { get; private set; }
         public string LastError { get; private set; } = "";
+        public IspPreset? ActivePreset { get; private set; }
 
-        public NativeDpiRunner(AppConfig config)
+        public NativeDpiRunner(AppConfig config) : this(config, null) { }
+
+        public NativeDpiRunner(AppConfig config, Func<IspPreset>? presetResolver)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
+            _presetResolver = presetResolver;
             CheckDriverHealth();
         }
 
@@ -93,24 +103,27 @@ namespace AsbackDPI.Core.Engine
                     }
                     string blacklistPath = Path.Combine(appDataDir, "blacklist.txt");
                     var sb = new StringBuilder();
+                    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var domain in _config.TargetDomains)
                     {
                         string clean = domain.Trim().ToLowerInvariant();
                         if (clean.StartsWith("*.")) clean = clean.Substring(2);
                         else if (clean.StartsWith("*")) clean = clean.Substring(1);
-                        if (!string.IsNullOrWhiteSpace(clean))
+                        if (!string.IsNullOrWhiteSpace(clean) && seen.Add(clean))
                         {
                             sb.AppendLine(clean);
                         }
                     }
                     File.WriteAllText(blacklistPath, sb.ToString(), Encoding.ASCII);
 
-                    string profileArgs = _config.Preset switch
+                    IspPreset effectivePreset = _presetResolver != null ? _presetResolver() : _config.Preset;
+                    string profileArgs = effectivePreset switch
                     {
                         IspPreset.Superonline_NoTtl => "-5",
                         IspPreset.Superonline_AutoTtl => "-5 --auto-ttl",
-                        IspPreset.Vodafone_Aggressive => "-9 --auto-ttl",
-                        IspPreset.Custom => string.IsNullOrWhiteSpace(_config.CustomArguments) ? "-5 --set-ttl 5" : _config.CustomArguments,
+                        IspPreset.Vodafone_Aggressive => NativeFragArgs,
+                        IspPreset.MobileHotspot_NativeFrag => NativeFragArgs,
+                        IspPreset.Custom => string.IsNullOrWhiteSpace(_config.CustomArguments) ? NativeFragArgs : _config.CustomArguments,
                         _ => "-5 --set-ttl 5" // Varsayılan Türk Telekom / TürkNet
                     };
 
@@ -163,6 +176,7 @@ namespace AsbackDPI.Core.Engine
                         System.Threading.Thread.Sleep(400);
                         if (!_process.HasExited)
                         {
+                            ActivePreset = effectivePreset;
                             return true;
                         }
 
@@ -191,6 +205,7 @@ namespace AsbackDPI.Core.Engine
             {
                 KillExisting();
                 _process = null;
+                ActivePreset = null;
             }
         }
 
@@ -243,12 +258,16 @@ namespace AsbackDPI.Core.Engine
                     if (ni.OperationalStatus != OperationalStatus.Up) continue;
                     if (ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
                     var ipProps = ni.GetIPProperties();
+                    bool hasIpv6Gateway = ipProps.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetworkV6);
+                    if (!hasIpv6Gateway) continue;
+
                     foreach (var addr in ipProps.UnicastAddresses)
                     {
                         if (addr.Address.AddressFamily == AddressFamily.InterNetworkV6 &&
                             !addr.Address.IsIPv6LinkLocal &&
                             !addr.Address.IsIPv6SiteLocal &&
-                            !addr.Address.IsIPv6Multicast)
+                            !addr.Address.IsIPv6Multicast &&
+                            !IsIPv6UniqueLocal(addr.Address))
                         {
                             return true;
                         }
@@ -257,6 +276,12 @@ namespace AsbackDPI.Core.Engine
             }
             catch { }
             return false;
+        }
+
+        private static bool IsIPv6UniqueLocal(IPAddress address)
+        {
+            byte[] bytes = address.GetAddressBytes();
+            return bytes.Length == 16 && (bytes[0] & 0xFE) == 0xFC;
         }
     }
 }

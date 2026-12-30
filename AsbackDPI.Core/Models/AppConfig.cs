@@ -21,12 +21,13 @@ namespace AsbackDPI.Core.Models
 
     public enum IspPreset
     {
-        AutoDetect,           // Otomatik ISS Algılama ve Yapılandırma
-        TurkTelekom_Ttl5,     // Türk Telekom & TürkNet (-5 --set-ttl 5)
-        Superonline_NoTtl,    // Turkcell Superonline Alternatif 2 (-5)
-        Superonline_AutoTtl,  // Turkcell Superonline Alternatif 3 (-5 --auto-ttl)
-        Vodafone_Aggressive,  // Vodafone (-9 --auto-ttl)
-        Custom                // Özel Parametreler
+        AutoDetect,              // Otomatik ISS Algılama ve Yapılandırma
+        TurkTelekom_Ttl5,        // Türk Telekom & TürkNet (-5 --set-ttl 5)
+        Superonline_NoTtl,       // Turkcell Superonline Alternatif 2 (-5)
+        Superonline_AutoTtl,     // Turkcell Superonline Alternatif 3 (-5 --auto-ttl)
+        Vodafone_Aggressive,     // Vodafone / Mobil NAT Uyumlu (-p -q -r -s -f 2 -e 2 --native-frag)
+        Custom,                  // Özel Parametreler
+        MobileHotspot_NativeFrag // Mobil Hotspot / 4G Modem (-p -q -r -s -f 2 -e 2 --native-frag)
     }
 
     public enum DnsProvider
@@ -50,7 +51,7 @@ namespace AsbackDPI.Core.Models
     {
         public DpiEngineType EngineType { get; set; } = DpiEngineType.WinDivertKernel;
         public IspPreset Preset { get; set; } = IspPreset.AutoDetect;
-        public string CustomArguments { get; set; } = "-5 --set-ttl 5";
+        public string CustomArguments { get; set; } = "-p -q -r -s -f 2 -e 2 --native-frag";
         public int ProxyPort { get; set; } = 8085;
         public int PacPort { get; set; } = 8086;
         public RoutingMode Mode { get; set; } = RoutingMode.SmartBlacklist;

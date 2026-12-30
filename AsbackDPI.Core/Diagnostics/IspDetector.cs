@@ -26,16 +26,17 @@ namespace AsbackDPI.Core.Diagnostics
 
                 string lowerIsp = info.IspName.ToLowerInvariant();
                 string org = root.TryGetProperty("org", out var orgProp) ? orgProp.GetString()?.ToLowerInvariant() ?? "" : "";
+                string asn = root.TryGetProperty("as", out var asProp) ? asProp.GetString()?.ToLowerInvariant() ?? "" : "";
 
-                if (lowerIsp.Contains("superonline") || lowerIsp.Contains("turkcell") || org.Contains("superonline"))
+                if (lowerIsp.Contains("superonline") || lowerIsp.Contains("turkcell") || org.Contains("superonline") || asn.Contains("superonline"))
                 {
                     info.RecommendedPreset = IspPreset.Superonline_NoTtl;
                     info.PresetDescription = "Turkcell Superonline (TTL-Free Alternatif 2)";
                 }
-                else if (lowerIsp.Contains("vodafone") || org.Contains("vodafone"))
+                else if (lowerIsp.Contains("vodafone") || org.Contains("vodafone") || asn.Contains("vodafone"))
                 {
                     info.RecommendedPreset = IspPreset.Vodafone_Aggressive;
-                    info.PresetDescription = "Vodafone (Otomatik TTL Desync)";
+                    info.PresetDescription = "Vodafone / Mobil (NAT Uyumlu --native-frag)";
                 }
                 else // Türk Telekom, TürkNet, Millenicom vb.
                 {
