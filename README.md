@@ -6,7 +6,7 @@
 
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-2563EB?style=flat-square&logo=windows" alt="Platform: Windows" />
-    <img src="https://img.shields.io/badge/Version-v3.1-10B981?style=flat-square" alt="Version: 3.1" />
+    <img src="https://img.shields.io/badge/Version-v3.1.1-10B981?style=flat-square" alt="Version: 3.1.1" />
     <img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet" alt=".NET 10" />
   </p>
 
