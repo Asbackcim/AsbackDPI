@@ -42,7 +42,7 @@ Repo içindeki `downloads/AsbackDPI_v3.1_Kurulum.zip` dosyasını indirin, çık
 
 ## Mobil Hotspot / Vodafone & 4G Modem Notları
 
-- **NAT uyumlu `--native-frag` profili:** Vodafone ve telefon hotspot / 4G modem bağlantılarında `-9 --auto-ttl` veya düşük TTL yerine `-p -q -r -s -f 2 -e 2 --native-frag` profili (`Vodafone / Mobil` ve `Mobil Hotspot / 4G Modem`) kullanılır.
+- **NAT uyumlu `--native-frag` profili:** Vodafone ve telefon hotspot / 4G modem bağlantılarında `-9 --auto-ttl` veya düşük TTL yerine `-p -r -s -f 2 -e 2 --native-frag` profili (`Vodafone / Mobil` ve `Mobil Hotspot / 4G Modem`) kullanılır. Global `UDP:443` engelleyen `-q` bayrağı, EA Javelin Anticheat gibi QUIC/UDP tabanlı anti-cheat servislerini bozmamak için kaldırıldı.
 - **Güvenli `AutoDetect` başlangıç senkronizasyonu:** Otomatik ISS algılama `config.json` içindeki `AutoDetect` tercihini ezmez; açılışta algılamanın tamamlanmasını bekler ve gerekirse çalışan WinDivert motorunu doğru profille yeniden başlatır.
 - **Genişletilmiş Discord / Roblox listesi:** `blacklist.txt` çıktısı tekrar eden satırlardan arındırılır; varsayılan paketlere `*.discordcdn.com`, `*.rbxtrk.com`, `*.rbxinfra.net` ve `*.rbxinfra.com` eklendi.
 - **DNS ve IPv6 uyarısı:** Düz UDP:53 DNS sorgularını yönlendiren (`195.175.254.2` vb.) veya link-local IPv6 DNS dağıtan modem/hotspot ağlarında ağ bağdaştırıcısında Cloudflare (`1.1.1.1` / `1.0.0.1`) + Windows DoH kullanılması ve gerçek IPv6 internet rotası yoksa ilgili bağdaştırıcıda IPv6'nın kapatılması önerilir. `HasActiveIPv6()` artık IPv6 ağ geçidi olmayan ve yalnızca ULA (`fc00::/7`) adresi taşıyan adaptörleri küresel IPv6 saymaz.

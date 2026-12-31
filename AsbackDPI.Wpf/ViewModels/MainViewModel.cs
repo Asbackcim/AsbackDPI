@@ -148,7 +148,7 @@ namespace AsbackDPI.Wpf.ViewModels
             new ChoiceOption<IspPreset> { Label = "Türk Telekom / TürkNet (-5 --set-ttl 5)", Value = IspPreset.TurkTelekom_Ttl5 },
             new ChoiceOption<IspPreset> { Label = "Turkcell Superonline (-5)", Value = IspPreset.Superonline_NoTtl },
             new ChoiceOption<IspPreset> { Label = "Turkcell Superonline Auto-TTL (-5 --auto-ttl)", Value = IspPreset.Superonline_AutoTtl },
-            new ChoiceOption<IspPreset> { Label = "Vodafone / Mobil (-p -q -r -s -f 2 -e 2 --native-frag)", Value = IspPreset.Vodafone_Aggressive },
+            new ChoiceOption<IspPreset> { Label = "Vodafone / Mobil (-p -r -s -f 2 -e 2 --native-frag)", Value = IspPreset.Vodafone_Aggressive },
             new ChoiceOption<IspPreset> { Label = "Mobil Hotspot / 4G Modem (NAT Uyumlu --native-frag)", Value = IspPreset.MobileHotspot_NativeFrag },
             new ChoiceOption<IspPreset> { Label = "Özel Parametreler", Value = IspPreset.Custom }
         };

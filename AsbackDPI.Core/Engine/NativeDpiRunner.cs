@@ -13,7 +13,7 @@ namespace AsbackDPI.Core.Engine
 {
     public class NativeDpiRunner
     {
-        private const string NativeFragArgs = "-p -q -r -s -f 2 -e 2 --native-frag";
+        private const string NativeFragArgs = "-p -r -s -f 2 -e 2 --native-frag";
 
         private readonly AppConfig _config;
         private readonly Func<IspPreset>? _presetResolver;
