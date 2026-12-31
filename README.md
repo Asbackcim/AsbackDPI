@@ -47,6 +47,18 @@ Repo içindeki `downloads/AsbackDPI_v3.1_Kurulum.zip` dosyasını indirin, çık
 - **Genişletilmiş Discord / Roblox listesi:** `blacklist.txt` çıktısı tekrar eden satırlardan arındırılır; varsayılan paketlere `*.discordcdn.com`, `*.rbxtrk.com`, `*.rbxinfra.net` ve `*.rbxinfra.com` eklendi.
 - **DNS ve IPv6 uyarısı:** Düz UDP:53 DNS sorgularını yönlendiren (`195.175.254.2` vb.) veya link-local IPv6 DNS dağıtan modem/hotspot ağlarında ağ bağdaştırıcısında Cloudflare (`1.1.1.1` / `1.0.0.1`) + Windows DoH kullanılması ve gerçek IPv6 internet rotası yoksa ilgili bağdaştırıcıda IPv6'nın kapatılması önerilir. `HasActiveIPv6()` artık IPv6 ağ geçidi olmayan ve yalnızca ULA (`fc00::/7`) adresi taşıyan adaptörleri küresel IPv6 saymaz.
 
+### Ağ / DNS / Güvenlik Duvarı Yardımcı Betiği
+
+Yönetici PowerShell'de isteğe bağlı olarak çalıştırılabilecek geri alınabilir yardımcı betik `tools/Optimize-NetworkAndDns.ps1`:
+
+```powershell
+# Uygula (aktif adaptöre Cloudflare DoH + DNS yönlendirme ve 195.175.254.2 engel kuralları)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Optimize-NetworkAndDns.ps1 -DisableIPv6OnActive
+
+# Geri al (DHCP DNS, IPv6 ve güvenlik duvarı kurallarını varsayılana döndürür)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\Optimize-NetworkAndDns.ps1 -Revert
+```
+
 ## Geliştirici kurulumu
 
 Windows x64 ve .NET 10 SDK gerekir.
