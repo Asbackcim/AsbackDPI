@@ -79,9 +79,9 @@ namespace AsbackDPI.Wpf.ViewModels
         private bool _isRunning;
         private bool _isConnecting;
 
-        private string _statusText = "Korumalı Mod Hazır";
-        private string _statusSubtext = "Başlatmak için güç çekirdeğine dokunun";
-        private string _powerButtonText = "BAŞLAT";
+        private string _statusText = "Koruma kapalı";
+        private string _statusSubtext = "Başlatmak için korumayı açın. Banka ve e-Devlet trafiği doğrudan kalır.";
+        private string _powerButtonText = "Başlat";
         private string _sessionUptime = "00:00:00";
 
         private long _totalRequests;
@@ -325,6 +325,7 @@ namespace AsbackDPI.Wpf.ViewModels
             IsDiscordDetected = snap.IsDiscordRunning;
             IsRobloxDetected = snap.IsRobloxRunning;
             OnPropertyChanged(nameof(AppWatcherSummary));
+            RaiseServiceStatus();
 
             if (Config.AutoProtectOnTargetAppLaunch && snap.NewlyDetectedApps.Length > 0 && !IsRunning && !IsConnecting)
             {
@@ -410,9 +411,23 @@ namespace AsbackDPI.Wpf.ViewModels
             set => SetExpanded(value);
         }
 
-        public string ExpandToggleLabel => IsExpanded ? "◂ Kompakt" : "Genişlet ▸";
+        public string ExpandToggleLabel => IsExpanded ? "Kompakt" : "Genişlet";
 
-        public string EngineBadgeText => IsConnecting ? "BAĞLANIYOR" : (IsRunning ? "MOTOR AKTİF" : "BEKLEMEDE");
+        public string AppVersionText => "v3.1.1";
+
+        public string EngineBadgeText => IsConnecting ? "Bağlanıyor" : (IsRunning ? "Çalışıyor" : "Beklemede");
+
+        public string SidebarMetaText => $"{IspTitle}\n{LivePing} · Motor: {EngineBadgeText}";
+
+        public string DiscordHint => IsDiscordDetected ? "Uygulama açık" : "Uygulama kapalı";
+        public string RobloxHint => IsRobloxDetected ? "İstemci açık" : "İstemci bekleniyor";
+        public string BankHint => IsBankRuleEnabled ? "Doğrudan rota" : "Muafiyet kapalı";
+        public string DiscordChipText => !IsDiscordRuleEnabled ? "Kapalı" : (IsRunning ? "Korumalı" : (IsDiscordDetected ? "Açık" : "Bekliyor"));
+        public string RobloxChipText => !IsRobloxRuleEnabled ? "Kapalı" : (IsRunning ? "Korumalı" : (IsRobloxDetected ? "Açık" : "Kapalı"));
+        public string BankChipText => IsBankRuleEnabled ? "Muaf" : "Kapalı";
+        public bool DiscordChipOk => IsDiscordRuleEnabled && IsRunning;
+        public bool RobloxChipOk => IsRobloxRuleEnabled && IsRunning;
+        public bool BankChipOk => IsBankRuleEnabled;
 
         public string CurrentTheme => Config.ThemePreset;
         public string CurrentThemeDisplay => ThemeManager.GetThemeDisplayName(Config.ThemePreset);
@@ -428,13 +443,13 @@ namespace AsbackDPI.Wpf.ViewModels
         public bool IsRunning
         {
             get => _isRunning;
-            set { _isRunning = value; OnPropertyChanged(); OnPropertyChanged(nameof(EngineBadgeText)); }
+            set { _isRunning = value; OnPropertyChanged(); OnPropertyChanged(nameof(EngineBadgeText)); OnPropertyChanged(nameof(SidebarMetaText)); RaiseServiceStatus(); }
         }
 
         public bool IsConnecting
         {
             get => _isConnecting;
-            set { _isConnecting = value; OnPropertyChanged(); OnPropertyChanged(nameof(EngineBadgeText)); OnAnimationsRefreshRequested?.Invoke(); }
+            set { _isConnecting = value; OnPropertyChanged(); OnPropertyChanged(nameof(EngineBadgeText)); OnPropertyChanged(nameof(SidebarMetaText)); OnAnimationsRefreshRequested?.Invoke(); }
         }
 
         public string StatusText
@@ -488,7 +503,7 @@ namespace AsbackDPI.Wpf.ViewModels
         public string LivePing
         {
             get => _livePing;
-            set { _livePing = value; OnPropertyChanged(); }
+            set { _livePing = value; OnPropertyChanged(); OnPropertyChanged(nameof(SidebarMetaText)); }
         }
 
         public string DownloadSpeedText
@@ -550,6 +565,7 @@ namespace AsbackDPI.Wpf.ViewModels
                     pkg.IsEnabled = value;
                     _service.SaveConfig();
                     OnPropertyChanged();
+                    RaiseServiceStatus();
                     ShowToast($"Discord paketi {(value ? "aktif edildi" : "pasifleştirildi")}.");
                 }
             }
@@ -566,6 +582,7 @@ namespace AsbackDPI.Wpf.ViewModels
                     pkg.IsEnabled = value;
                     _service.SaveConfig();
                     OnPropertyChanged();
+                    RaiseServiceStatus();
                     ShowToast($"Roblox & Oyun paketi {(value ? "aktif edildi" : "pasifleştirildi")}.");
                 }
             }
@@ -582,6 +599,7 @@ namespace AsbackDPI.Wpf.ViewModels
                     pkg.IsEnabled = value;
                     _service.SaveConfig();
                     OnPropertyChanged();
+                    RaiseServiceStatus();
                     ShowToast($"Türk Bankaları 0-Dokunuş {(value ? "aktif edildi" : "pasifleştirildi")}.");
                 }
             }
@@ -595,7 +613,7 @@ namespace AsbackDPI.Wpf.ViewModels
         public string IspTitle
         {
             get => _ispTitle;
-            set { _ispTitle = value; OnPropertyChanged(); }
+            set { _ispTitle = value; OnPropertyChanged(); OnPropertyChanged(nameof(SidebarMetaText)); }
         }
 
         public string IspPresetDesc
@@ -631,13 +649,13 @@ namespace AsbackDPI.Wpf.ViewModels
         public bool IsDiscordDetected
         {
             get => _isDiscordDetected;
-            set { _isDiscordDetected = value; OnPropertyChanged(); }
+            set { _isDiscordDetected = value; OnPropertyChanged(); RaiseServiceStatus(); }
         }
 
         public bool IsRobloxDetected
         {
             get => _isRobloxDetected;
-            set { _isRobloxDetected = value; OnPropertyChanged(); }
+            set { _isRobloxDetected = value; OnPropertyChanged(); RaiseServiceStatus(); }
         }
 
         public string AppWatcherSummary
@@ -860,7 +878,7 @@ namespace AsbackDPI.Wpf.ViewModels
             IsConnecting = true;
             StatusText = "Çekirdek Başlatılıyor...";
             StatusSubtext = "DPI bypass ve TLS koruması hazırlanıyor";
-            PowerButtonText = "BAĞLANIYOR";
+            PowerButtonText = "Bağlanıyor";
 
             try
             {
@@ -873,9 +891,9 @@ namespace AsbackDPI.Wpf.ViewModels
             {
                 IsConnecting = false;
                 IsRunning = false;
-                StatusText = "Bağlantı Başarısız";
+                StatusText = "Bağlantı başarısız";
                 StatusSubtext = ex.Message;
-                PowerButtonText = "BAŞLAT";
+                PowerButtonText = "Başlat";
                 CheckDriverLockStatus();
 
                 if (!silentOnError)
@@ -917,6 +935,7 @@ namespace AsbackDPI.Wpf.ViewModels
             OnPropertyChanged(nameof(IsDiscordRuleEnabled));
             OnPropertyChanged(nameof(IsRobloxRuleEnabled));
             OnPropertyChanged(nameof(IsBankRuleEnabled));
+            RaiseServiceStatus();
             ShowToast($"'{pkg.Name}' {(pkg.IsEnabled ? "aktif edildi" : "pasifleştirildi")}.");
         }
 
@@ -948,10 +967,31 @@ namespace AsbackDPI.Wpf.ViewModels
 
         private void RemoveDomainFromPackage(string? domain)
         {
-            if (SelectedPackage == null || string.IsNullOrEmpty(domain)) return;
-            SelectedPackage.Domains.Remove(domain);
+            if (string.IsNullOrEmpty(domain)) return;
+
+            var pkg = Packages.FirstOrDefault(p => p.Domains.Contains(domain));
+            if (pkg == null && SelectedPackage != null && SelectedPackage.Domains.Contains(domain))
+            {
+                pkg = SelectedPackage;
+            }
+            if (pkg == null) return;
+
+            pkg.Domains.Remove(domain);
             _service.SaveConfig();
             ShowToast($"'{domain}' silindi.");
+        }
+
+        private void RaiseServiceStatus()
+        {
+            OnPropertyChanged(nameof(DiscordHint));
+            OnPropertyChanged(nameof(RobloxHint));
+            OnPropertyChanged(nameof(BankHint));
+            OnPropertyChanged(nameof(DiscordChipText));
+            OnPropertyChanged(nameof(RobloxChipText));
+            OnPropertyChanged(nameof(BankChipText));
+            OnPropertyChanged(nameof(DiscordChipOk));
+            OnPropertyChanged(nameof(RobloxChipOk));
+            OnPropertyChanged(nameof(BankChipOk));
         }
 
         private void SaveAllSettings()
@@ -1064,9 +1104,9 @@ namespace AsbackDPI.Wpf.ViewModels
                 if (running)
                 {
                     _connectedSinceUtc = DateTime.UtcNow;
-                    StatusText = "Koruma Aktif • Taktiksel Kalkan";
-                    StatusSubtext = "Bankalar ve Xbox doğrudan, Discord/Roblox DPI bypass ile akıyor";
-                    PowerButtonText = "AKTİF";
+                    StatusText = "Koruma açık";
+                    StatusSubtext = "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
+                    PowerButtonText = "Durdur";
                     ShowToast("AsbackDPI koruma kalkanı başlatıldı!");
                     _ = RefreshLiveFeedAsync();
                 }
@@ -1074,9 +1114,9 @@ namespace AsbackDPI.Wpf.ViewModels
                 {
                     _connectedSinceUtc = null;
                     SessionUptime = "00:00:00";
-                    StatusText = "Korumalı Mod Hazır";
-                    StatusSubtext = "Başlatmak için güç çekirdeğine dokunun";
-                    PowerButtonText = "BAŞLAT";
+                    StatusText = "Koruma kapalı";
+                    StatusSubtext = "Başlatmak için korumayı açın. Banka ve e-Devlet trafiği doğrudan kalır.";
+                    PowerButtonText = "Başlat";
                     ShowToast("AsbackDPI durduruldu.");
                 }
                 OnAnimationsRefreshRequested?.Invoke();

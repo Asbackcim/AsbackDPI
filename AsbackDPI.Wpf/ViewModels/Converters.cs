@@ -61,8 +61,8 @@ namespace AsbackDPI.Wpf.ViewModels
     public class StatusDotBrushConverter : IValueConverter
     {
         public static readonly StatusDotBrushConverter Instance = new();
-        private static readonly SolidColorBrush ActiveBrush = CreateFrozen("#00E676");
-        private static readonly SolidColorBrush IdleBrush = CreateFrozen("#EF4444");
+        private static readonly SolidColorBrush ActiveBrush = CreateFrozen("#3DBA8A");
+        private static readonly SolidColorBrush IdleBrush = CreateFrozen("#E23B45");
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -83,8 +83,8 @@ namespace AsbackDPI.Wpf.ViewModels
     public class RunningColorConverter : IValueConverter
     {
         public static readonly RunningColorConverter Instance = new();
-        private static readonly SolidColorBrush ActiveBrush = CreateFrozen("#00E676");
-        private static readonly SolidColorBrush IdleBrush = CreateFrozen("#EF4444");
+        private static readonly SolidColorBrush ActiveBrush = CreateFrozen("#3DBA8A");
+        private static readonly SolidColorBrush IdleBrush = CreateFrozen("#E23B45");
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -126,7 +126,7 @@ namespace AsbackDPI.Wpf.ViewModels
     public class TabButtonBgConverter : IValueConverter
     {
         public static readonly TabButtonBgConverter Instance = new();
-        private static readonly SolidColorBrush SelectedBg = CreateFrozen("#1EFFFFFF");
+        private static readonly SolidColorBrush SelectedBg = CreateFrozen("#1A1416");
         private static readonly SolidColorBrush IdleBg = System.Windows.Media.Brushes.Transparent;
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -184,7 +184,7 @@ namespace AsbackDPI.Wpf.ViewModels
     public class BooleanToBrushConverter : IValueConverter
     {
         public static readonly BooleanToBrushConverter Instance = new();
-        private static readonly SolidColorBrush ActiveBg = CreateFrozen("#00C853");
+        private static readonly SolidColorBrush ActiveBg = CreateFrozen("#E23B45");
         private static readonly SolidColorBrush InactiveBg = CreateFrozen("#18FFFFFF");
 
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
@@ -263,12 +263,12 @@ namespace AsbackDPI.Wpf.ViewModels
             {
                 "discord" => "discord.png",
                 "roblox" => "roblox.png",
-                "games_cdn" => "roblox.png",
+                "games_cdn" => "icon-games.png",
                 "banks" => "bank.png",
-                "gov" => "bank.png",
-                "xbox" => "startup.png",
-                "media" => "radar.png",
-                "ai" => "power.png",
+                "gov" => "icon-gov.png",
+                "xbox" => "icon-games.png",
+                "media" => "icon-media.png",
+                "ai" => "icon-ai.png",
                 _ => "power.png"
             };
 

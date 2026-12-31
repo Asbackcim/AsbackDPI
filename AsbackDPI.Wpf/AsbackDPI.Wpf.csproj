@@ -15,12 +15,23 @@
     <Resource Include="assets\banner.png" />
     <Resource Include="assets\tactical_icon.png" />
     <Resource Include="assets\brand_a.png" />
+    <Resource Include="assets\hero_shield.png" />
     <Resource Include="assets\icons\power.png" />
     <Resource Include="assets\icons\startup.png" />
     <Resource Include="assets\icons\discord.png" />
     <Resource Include="assets\icons\roblox.png" />
     <Resource Include="assets\icons\bank.png" />
     <Resource Include="assets\icons\radar.png" />
+    <Resource Include="assets\icons\nav-control.png" />
+    <Resource Include="assets\icons\nav-rules.png" />
+    <Resource Include="assets\icons\nav-flow.png" />
+    <Resource Include="assets\icons\nav-diag.png" />
+    <Resource Include="assets\icons\nav-settings.png" />
+    <Resource Include="assets\icons\icon-gov.png" />
+    <Resource Include="assets\icons\icon-games.png" />
+    <Resource Include="assets\icons\icon-media.png" />
+    <Resource Include="assets\icons\icon-ai.png" />
+    <Resource Include="assets\icons\icon-mobile.png" />
   </ItemGroup>
 
   <PropertyGroup>

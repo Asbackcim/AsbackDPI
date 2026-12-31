@@ -19,7 +19,7 @@ namespace AsbackDPI.Wpf.Themes
             "CyberShield" => "Siber Kalkan",
             "AuroraGlass" => "Kuzey Işığı",
             "ObsidianMinimal" => "Obsidiyen",
-            _ => "Taktiksel HUD"
+            _ => "Asback Kırmızı"
         };
 
         public static string GetNextTheme(string current)

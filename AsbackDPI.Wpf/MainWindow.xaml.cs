@@ -5,7 +5,6 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using AsbackDPI.Core.Proxy;
 using AsbackDPI.Wpf.Themes;
 using AsbackDPI.Wpf.ViewModels;
@@ -14,15 +13,15 @@ namespace AsbackDPI.Wpf
 {
     public partial class MainWindow : Window
     {
+        private const double ExpandedWidth = 1180;
+        private const double ExpandedHeight = 800;
+        private const double CompactWidth = 392;
+        private const double CompactHeight = 268;
+
         private System.Windows.Forms.NotifyIcon? _notifyIcon;
         private bool _isExplicitExit;
         private readonly bool _startMinimized;
         private readonly bool _isSmokeTest;
-
-        private Storyboard? _haloStoryboard;
-        private Storyboard? _orbitStoryboard;
-        private Storyboard? _sonarStoryboard;
-        private Storyboard? _radarSweepStoryboard;
 
         public MainWindow() : this(false, false) { }
 
@@ -36,9 +35,9 @@ namespace AsbackDPI.Wpf
 
             InitializeComponent();
             DataContext = vm;
-            BuildHudTicks();
+            ApplyWindowSize(vm.IsExpanded, animate: false);
 
-            vm.OnExpandedStateChanged += AnimateExpandedState;
+            vm.OnExpandedStateChanged += expanded => ApplyWindowSize(expanded, animate: vm.Config.EnableAnimations);
             vm.OnAnimationsRefreshRequested += RefreshCoreAnimations;
             vm.OnBalloonRequested += (title, msg) =>
             {
@@ -75,37 +74,6 @@ namespace AsbackDPI.Wpf
             };
         }
 
-        private void BuildHudTicks()
-        {
-            HudTicksCanvas.Children.Clear();
-            const double cx = 118.0;
-            const double cy = 118.0;
-            const double outerR = 114.0;
-
-            var majorBrush = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#8B9BB0"));
-            var minorBrush = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#384454"));
-            majorBrush.Freeze();
-            minorBrush.Freeze();
-
-            for (int i = 0; i < 60; i++)
-            {
-                bool isMajor = i % 5 == 0;
-                double innerR = isMajor ? 104.0 : 108.5;
-                double rad = (i * 6.0 - 90.0) * Math.PI / 180.0;
-
-                var line = new Line
-                {
-                    X1 = cx + innerR * Math.Cos(rad),
-                    Y1 = cy + innerR * Math.Sin(rad),
-                    X2 = cx + outerR * Math.Cos(rad),
-                    Y2 = cy + outerR * Math.Sin(rad),
-                    Stroke = isMajor ? majorBrush : minorBrush,
-                    StrokeThickness = isMajor ? 1.5 : 1.0
-                };
-                HudTicksCanvas.Children.Add(line);
-            }
-        }
-
         private void PlaySplashIntro(bool animationsEnabled)
         {
             if (!animationsEnabled)
@@ -138,176 +106,37 @@ namespace AsbackDPI.Wpf
 
         private void RefreshCoreAnimations()
         {
-            if (DataContext is not MainViewModel vm) return;
+            // New layout uses live bindings; no radar canvas to refresh.
+        }
 
-            StopCoreAnimations();
+        private void ApplyWindowSize(bool expanded, bool animate)
+        {
+            double targetWidth = expanded ? ExpandedWidth : CompactWidth;
+            double targetHeight = expanded ? ExpandedHeight : CompactHeight;
+            var workArea = SystemParameters.WorkArea;
 
-            if (!vm.Config.EnableAnimations || Visibility != Visibility.Visible)
+            double targetLeft = Math.Max(workArea.Left + 12, Math.Min(workArea.Right - targetWidth - 12, Left + (Width - targetWidth) / 2.0));
+            double targetTop = Math.Max(workArea.Top + 12, Math.Min(workArea.Bottom - targetHeight - 12, Top + (Height - targetHeight) / 2.0));
+
+            if (!animate || !IsLoaded)
             {
-                CoreSonarRing.Opacity = 0;
+                BeginAnimation(LeftProperty, null);
+                BeginAnimation(TopProperty, null);
+                BeginAnimation(WidthProperty, null);
+                BeginAnimation(HeightProperty, null);
+                Width = targetWidth;
+                Height = targetHeight;
+                Left = targetLeft;
+                Top = targetTop;
                 return;
             }
 
-            // 1. Halo nefes alma
-            double haloDurationSec = vm.IsRunning ? 1.9 : 3.0;
-            double haloScaleTo = vm.IsRunning ? 1.08 : 1.04;
-            _haloStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = true };
-
-            var hx = new DoubleAnimation(0.96, haloScaleTo, TimeSpan.FromSeconds(haloDurationSec))
-            {
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-            };
-            var hy = new DoubleAnimation(0.96, haloScaleTo, TimeSpan.FromSeconds(haloDurationSec))
-            {
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-            };
-            Storyboard.SetTarget(hx, CoreHaloRing);
-            Storyboard.SetTargetProperty(hx, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleX)"));
-            Storyboard.SetTarget(hy, CoreHaloRing);
-            Storyboard.SetTargetProperty(hy, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleY)"));
-            _haloStoryboard.Children.Add(hx);
-            _haloStoryboard.Children.Add(hy);
-            _haloStoryboard.Begin();
-
-            // 2. Titanyum Segment Halkaları
-            double outerSec = vm.IsConnecting ? 1.5 : (vm.IsRunning ? 9.0 : 24.0);
-            double innerSec = vm.IsConnecting ? 2.1 : (vm.IsRunning ? 13.0 : 32.0);
-
-            _orbitStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
-            var outerAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(outerSec));
-            var innerAnim = new DoubleAnimation(360, 0, TimeSpan.FromSeconds(innerSec));
-
-            Storyboard.SetTarget(outerAnim, CoreOuterOrbit);
-            Storyboard.SetTargetProperty(outerAnim, new PropertyPath("(UIElement.RenderTransform).(RotateTransform.Angle)"));
-            Storyboard.SetTarget(innerAnim, CoreInnerOrbit);
-            Storyboard.SetTargetProperty(innerAnim, new PropertyPath("(UIElement.RenderTransform).(RotateTransform.Angle)"));
-
-            _orbitStoryboard.Children.Add(outerAnim);
-            _orbitStoryboard.Children.Add(innerAnim);
-            _orbitStoryboard.Begin();
-
-            // 3. Aktifken Radar Tarama Konisi + Sonar Dalgası
-            if (vm.IsRunning)
-            {
-                _radarSweepStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
-                var sweepAnim = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(3.4));
-                Storyboard.SetTarget(sweepAnim, CoreRadarSweep);
-                Storyboard.SetTargetProperty(sweepAnim, new PropertyPath("(UIElement.RenderTransform).(RotateTransform.Angle)"));
-                _radarSweepStoryboard.Children.Add(sweepAnim);
-                _radarSweepStoryboard.Begin();
-
-                _sonarStoryboard = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
-                var sx = new DoubleAnimation(0.76, 1.32, TimeSpan.FromSeconds(2.2))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                var sy = new DoubleAnimation(0.76, 1.32, TimeSpan.FromSeconds(2.2))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                var sop = new DoubleAnimation(0.55, 0.0, TimeSpan.FromSeconds(2.2))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-
-                Storyboard.SetTarget(sx, CoreSonarRing);
-                Storyboard.SetTargetProperty(sx, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleX)"));
-                Storyboard.SetTarget(sy, CoreSonarRing);
-                Storyboard.SetTargetProperty(sy, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleY)"));
-                Storyboard.SetTarget(sop, CoreSonarRing);
-                Storyboard.SetTargetProperty(sop, new PropertyPath(OpacityProperty));
-
-                _sonarStoryboard.Children.Add(sx);
-                _sonarStoryboard.Children.Add(sy);
-                _sonarStoryboard.Children.Add(sop);
-                _sonarStoryboard.Begin();
-            }
-            else
-            {
-                CoreSonarRing.Opacity = 0;
-            }
-        }
-
-        private void StopCoreAnimations()
-        {
-            _haloStoryboard?.Stop();
-            _orbitStoryboard?.Stop();
-            _sonarStoryboard?.Stop();
-            _radarSweepStoryboard?.Stop();
-            _haloStoryboard = null;
-            _orbitStoryboard = null;
-            _sonarStoryboard = null;
-            _radarSweepStoryboard = null;
-        }
-
-        private void AnimateExpandedState(bool expanded)
-        {
-            const double compactWidth = 458;
-            const double expandedWidth = 980;
-            double delta = expandedWidth - compactWidth;
-            var workArea = SystemParameters.WorkArea;
-
-            if (expanded)
-            {
-                HeroColumnDef.Width = new GridLength(430);
-                WorkspaceColumnDef.Width = new GridLength(1, GridUnitType.Star);
-                WorkspaceSlidePanel.Visibility = Visibility.Visible;
-
-                double targetLeft = Math.Max(workArea.Left + 12, Math.Min(workArea.Right - expandedWidth - 12, Left - delta / 2.0));
-                var leftAnim = new DoubleAnimation(Left, targetLeft, TimeSpan.FromMilliseconds(300))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                var widthAnim = new DoubleAnimation(Width, expandedWidth, TimeSpan.FromMilliseconds(300))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
-                {
-                    BeginTime = TimeSpan.FromMilliseconds(70),
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                var slideIn = new DoubleAnimation(22, 0, TimeSpan.FromMilliseconds(280))
-                {
-                    BeginTime = TimeSpan.FromMilliseconds(60),
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-
-                BeginAnimation(LeftProperty, leftAnim);
-                BeginAnimation(WidthProperty, widthAnim);
-                WorkspaceSlidePanel.BeginAnimation(OpacityProperty, fadeIn);
-                WorkspaceTranslate.BeginAnimation(TranslateTransform.XProperty, slideIn);
-            }
-            else
-            {
-                var fadeOut = new DoubleAnimation(WorkspaceSlidePanel.Opacity, 0, TimeSpan.FromMilliseconds(150))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-                };
-                WorkspaceSlidePanel.BeginAnimation(OpacityProperty, fadeOut);
-
-                double targetLeft = Math.Max(workArea.Left + 12, Math.Min(workArea.Right - compactWidth - 12, Left + delta / 2.0));
-                var leftAnim = new DoubleAnimation(Left, targetLeft, TimeSpan.FromMilliseconds(260))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-                };
-                var widthAnim = new DoubleAnimation(Width, compactWidth, TimeSpan.FromMilliseconds(260))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-                };
-                widthAnim.Completed += (_, _) =>
-                {
-                    if (DataContext is MainViewModel vm && !vm.IsExpanded)
-                    {
-                        WorkspaceSlidePanel.Visibility = Visibility.Collapsed;
-                        WorkspaceColumnDef.Width = new GridLength(0);
-                        HeroColumnDef.Width = new GridLength(1, GridUnitType.Star);
-                    }
-                };
-
-                BeginAnimation(LeftProperty, leftAnim);
-                BeginAnimation(WidthProperty, widthAnim);
-            }
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var duration = TimeSpan.FromMilliseconds(240);
+            BeginAnimation(WidthProperty, new DoubleAnimation(Width, targetWidth, duration) { EasingFunction = ease });
+            BeginAnimation(HeightProperty, new DoubleAnimation(Height, targetHeight, duration) { EasingFunction = ease });
+            BeginAnimation(LeftProperty, new DoubleAnimation(Left, targetLeft, duration) { EasingFunction = ease });
+            BeginAnimation(TopProperty, new DoubleAnimation(Top, targetTop, duration) { EasingFunction = ease });
         }
 
         private void SetupSystemTray()
@@ -334,7 +163,7 @@ namespace AsbackDPI.Wpf
 
                 _notifyIcon = new System.Windows.Forms.NotifyIcon
                 {
-                    Text = "ASBACK DPI v3.1 // TAKTİKSEL AĞ KALKANI",
+                    Text = "ASBACK DPI v3.1.1",
                     Icon = appIcon ?? System.Drawing.SystemIcons.Shield,
                     Visible = true
                 };
@@ -344,7 +173,7 @@ namespace AsbackDPI.Wpf
                 var contextMenu = new System.Windows.Forms.ContextMenuStrip();
                 contextMenu.Items.Add("ASBACK DPI — Pencereyi Aç", null, (s, e) => RestoreWindow());
                 contextMenu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-                contextMenu.Items.Add("Kalkanı Başlat / Durdur", null, (s, e) =>
+                contextMenu.Items.Add("Korumayı Başlat / Durdur", null, (s, e) =>
                 {
                     if (DataContext is MainViewModel vm)
                     {
@@ -362,7 +191,6 @@ namespace AsbackDPI.Wpf
                 contextMenu.Items.Add("Tamamen Kapat ve Çık", null, (s, e) =>
                 {
                     _isExplicitExit = true;
-                    StopCoreAnimations();
                     FailSafeWatchdog.CleanUp();
                     if (_notifyIcon != null)
                     {
@@ -400,49 +228,57 @@ namespace AsbackDPI.Wpf
 
             vm.PreviewThemeWithoutSave("TacticalHud");
             vm.IsRunning = true;
-            vm.StatusText = "Koruma Aktif • Taktiksel Kalkan";
-            vm.StatusSubtext = "Bankalar ve Xbox doğrudan, Discord/Roblox DPI bypass ile akıyor";
-            vm.PowerButtonText = "AKTİF";
+            vm.StatusText = "Koruma açık";
+            vm.StatusSubtext = "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
+            vm.PowerButtonText = "Durdur";
             vm.SessionUptime = "00:14:28";
             vm.LivePing = "18 ms";
             vm.DownloadSpeedText = "4.8 MB/s";
             vm.UploadSpeedText = "330 KB/s";
-            vm.DownloadMbpsValue = "38.32";
-            vm.UploadMbpsValue = "02.63";
-            vm.DownloadGaugeNorm = 0.72;
-            vm.UploadGaugeNorm = 0.28;
-            vm.DownloadNeedleAngle = -120.0 + 0.72 * 240.0;
-            vm.UploadNeedleAngle = -120.0 + 0.28 * 240.0;
             vm.IsDiscordDetected = true;
             vm.IsRobloxDetected = true;
             vm.QuickTrafficFeed.Clear();
-            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "discord.com", Latency = "18 ms", Status = "DPI BYPASS", BadgeBg = "#082E1E", BadgeFg = "#00E676" });
-            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "roblox.com", Latency = "24 ms", Status = "DPI BYPASS", BadgeBg = "#082E1E", BadgeFg = "#00E676" });
-            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "vakifbank.com.tr", Latency = "14 ms", Status = "DOĞRUDAN", BadgeBg = "#14243A", BadgeFg = "#7DD3FC" });
-            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "steampowered.com", Latency = "31 ms", Status = "DOĞRUDAN", BadgeBg = "#14243A", BadgeFg = "#7DD3FC" });
+            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "discord.com", Latency = "18 ms", Status = "Korumalı", BadgeBg = "#173328", BadgeFg = "#B7F0D6" });
+            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "roblox.com", Latency = "24 ms", Status = "Korumalı", BadgeBg = "#173328", BadgeFg = "#B7F0D6" });
+            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "vakifbank.com.tr", Latency = "14 ms", Status = "Doğrudan", BadgeBg = "#222933", BadgeFg = "#C5CCD6" });
+            vm.QuickTrafficFeed.Add(new QuickFeedRow { Service = "steampowered.com", Latency = "31 ms", Status = "Doğrudan", BadgeBg = "#222933", BadgeFg = "#C5CCD6" });
 
+            vm.IsExpanded = true;
             vm.CurrentTab = "Dashboard";
             vm.IsToastVisible = false;
-            RefreshCoreAnimations();
+            ApplyWindowSize(true, animate: false);
             await System.Threading.Tasks.Task.Delay(350);
             UpdateLayout();
-            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v31_tactical_dashboard.png"));
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_dashboard.png"));
 
             vm.CurrentTab = "Rules";
             await System.Threading.Tasks.Task.Delay(150);
             UpdateLayout();
-            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v31_tactical_rules.png"));
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_rules.png"));
+
+            vm.CurrentTab = "Analytics";
+            await System.Threading.Tasks.Task.Delay(150);
+            UpdateLayout();
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_flow.png"));
+
+            vm.CurrentTab = "Diagnostics";
+            await System.Threading.Tasks.Task.Delay(150);
+            UpdateLayout();
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_diag.png"));
 
             vm.CurrentTab = "Settings";
             await System.Threading.Tasks.Task.Delay(150);
             UpdateLayout();
-            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v31_tactical_settings.png"));
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_settings.png"));
 
             vm.IsExpanded = false;
-            await System.Threading.Tasks.Task.Delay(350);
+            ApplyWindowSize(false, animate: false);
+            await System.Threading.Tasks.Task.Delay(250);
             UpdateLayout();
-            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v31_tactical_compact.png"));
+            CaptureBorderPng(System.IO.Path.Combine(outputDir, "v311_compact.png"));
 
+            vm.IsExpanded = true;
+            vm.CurrentTab = "Dashboard";
             vm.PreviewThemeWithoutSave(originalTheme);
         }
 
@@ -470,9 +306,8 @@ namespace AsbackDPI.Wpf
         {
             if (DataContext is MainViewModel vm && vm.Config.MinimizeToTray)
             {
-                StopCoreAnimations();
                 Hide();
-                _notifyIcon?.ShowBalloonTip(1500, "ASBACK DPI v3.1", "Uygulama arka planda simge durumuna küçültüldü.", System.Windows.Forms.ToolTipIcon.Info);
+                _notifyIcon?.ShowBalloonTip(1500, "ASBACK DPI v3.1.1", "Uygulama arka planda simge durumuna küçültüldü.", System.Windows.Forms.ToolTipIcon.Info);
             }
             else
             {
@@ -484,14 +319,12 @@ namespace AsbackDPI.Wpf
         {
             if (DataContext is MainViewModel vm && vm.Config.CloseToTray)
             {
-                StopCoreAnimations();
                 Hide();
-                _notifyIcon?.ShowBalloonTip(2000, "ASBACK DPI // KORUMA AKTİF", "AsbackDPI arka planda kesintisiz çalışmaya devam ediyor.\nPencereyi açmak için tepsi simgesine çift tıklayın.", System.Windows.Forms.ToolTipIcon.Info);
+                _notifyIcon?.ShowBalloonTip(2000, "ASBACK DPI", "AsbackDPI arka planda kesintisiz çalışmaya devam ediyor.\nPencereyi açmak için tepsi simgesine çift tıklayın.", System.Windows.Forms.ToolTipIcon.Info);
             }
             else
             {
                 _isExplicitExit = true;
-                StopCoreAnimations();
                 FailSafeWatchdog.CleanUp();
                 _notifyIcon?.Dispose();
                 System.Windows.Application.Current.Shutdown();
@@ -502,7 +335,6 @@ namespace AsbackDPI.Wpf
         {
             if (_isSmokeTest)
             {
-                StopCoreAnimations();
                 base.OnClosing(e);
                 return;
             }
@@ -510,13 +342,11 @@ namespace AsbackDPI.Wpf
             if (!_isExplicitExit && DataContext is MainViewModel vm && vm.Config.CloseToTray)
             {
                 e.Cancel = true;
-                StopCoreAnimations();
                 Hide();
-                _notifyIcon?.ShowBalloonTip(2000, "ASBACK DPI // KORUMA AKTİF", "AsbackDPI arka planda kesintisiz çalışmaya devam ediyor.", System.Windows.Forms.ToolTipIcon.Info);
+                _notifyIcon?.ShowBalloonTip(2000, "ASBACK DPI", "AsbackDPI arka planda kesintisiz çalışmaya devam ediyor.", System.Windows.Forms.ToolTipIcon.Info);
                 return;
             }
 
-            StopCoreAnimations();
             FailSafeWatchdog.CleanUp();
             _notifyIcon?.Dispose();
             base.OnClosing(e);

@@ -264,6 +264,37 @@
         </Setter>
     </Style>
 
+    <!-- Sidebar rail navigation -->
+    <Style x:Key="BtnNavRail" TargetType="Button">
+        <Setter Property="FontFamily" Value="{StaticResource MainFont}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="8,8"/>
+        <Setter Property="HorizontalContentAlignment" Value="Left"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="bdr" Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="bdr" Property="Background" Value="#14FFFFFF"/>
+                            <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="bdr" Property="Background" Value="#1EFFFFFF"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Nav Dock / Rail Button -->
     <Style x:Key="BtnNavTab" TargetType="Button">
         <Setter Property="FontFamily" Value="{StaticResource MainFont}"/>
@@ -317,8 +348,8 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccentEmerald}"/>
-                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BrushAccentEmerald}"/>
+                            <Setter TargetName="Track" Property="Background" Value="{DynamicResource BrushAccentPrimary}"/>
+                            <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource BrushAccentPrimary}"/>
                             <Setter TargetName="Thumb" Property="Fill" Value="#FFFFFF"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
