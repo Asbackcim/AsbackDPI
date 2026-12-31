@@ -276,7 +276,11 @@ namespace AsbackDPI.Wpf.ViewModels
 
             try
             {
-                var bmp = new BitmapImage(new Uri($"pack://application:,,,/assets/icons/{file}", UriKind.Absolute));
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.UriSource = new Uri($"pack://application:,,,/assets/icons/{file}", UriKind.Absolute);
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.EndInit();
                 bmp.Freeze();
                 Cache[file] = bmp;
                 return bmp;

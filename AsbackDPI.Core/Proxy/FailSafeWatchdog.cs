@@ -24,6 +24,11 @@ namespace AsbackDPI.Core.Proxy
 
         public static void CleanUp()
         {
+            if (OtherAsbackInstanceRunning())
+            {
+                return;
+            }
+
             try
             {
                 SystemProxyManager.RestoreDirectAccess();
@@ -49,6 +54,24 @@ namespace AsbackDPI.Core.Proxy
                 Process.Start(psi)?.WaitForExit(1000);
             }
             catch { }
+        }
+
+        private static bool OtherAsbackInstanceRunning()
+        {
+            try
+            {
+                int self = Environment.ProcessId;
+                foreach (var process in Process.GetProcessesByName("AsbackDPI.Wpf"))
+                {
+                    if (process.Id != self)
+                    {
+                        return true;
+                    }
+                }
+            }
+            catch { }
+
+            return false;
         }
     }
 }

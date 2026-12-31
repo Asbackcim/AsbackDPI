@@ -64,6 +64,21 @@ namespace AsbackDPI.Core.Proxy
             }
         }
 
+        public void EnableUserProxyEnvironment(string proxyUrl)
+        {
+            try
+            {
+                Environment.SetEnvironmentVariable("HTTP_PROXY", proxyUrl, EnvironmentVariableTarget.User);
+                Environment.SetEnvironmentVariable("HTTPS_PROXY", proxyUrl, EnvironmentVariableTarget.User);
+                Environment.SetEnvironmentVariable("ALL_PROXY", proxyUrl, EnvironmentVariableTarget.User);
+                Environment.SetEnvironmentVariable("NO_PROXY", "localhost,127.0.0.1", EnvironmentVariableTarget.User);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"EnableUserProxyEnvironment hatası: {ex.Message}");
+            }
+        }
+
         public static void RestoreDirectAccess()
         {
             try
@@ -76,12 +91,32 @@ namespace AsbackDPI.Core.Proxy
                     key.DeleteValue("ProxyOverride", false);
                     key.DeleteValue("AutoConfigURL", false);
                 }
+                ClearOwnedUserProxyEnvironment();
                 NotifyWinINet();
                 DnsFlushResolverCache();
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"RestoreDirectAccess hatası: {ex.Message}");
+            }
+        }
+
+        private static void ClearOwnedUserProxyEnvironment()
+        {
+            foreach (var name in new[] { "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY" })
+            {
+                string? value = Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User);
+                if (!string.IsNullOrWhiteSpace(value) &&
+                    value.Contains("127.0.0.1:", StringComparison.OrdinalIgnoreCase))
+                {
+                    Environment.SetEnvironmentVariable(name, null, EnvironmentVariableTarget.User);
+                }
+            }
+
+            string? noProxy = Environment.GetEnvironmentVariable("NO_PROXY", EnvironmentVariableTarget.User);
+            if (string.Equals(noProxy, "localhost,127.0.0.1", StringComparison.OrdinalIgnoreCase))
+            {
+                Environment.SetEnvironmentVariable("NO_PROXY", null, EnvironmentVariableTarget.User);
             }
         }
 

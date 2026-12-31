@@ -46,6 +46,7 @@ namespace AsbackDPI.Core.Models
             }
         }
 
+        [JsonIgnore]
         public bool IsExpanded
         {
             get => _isExpanded;

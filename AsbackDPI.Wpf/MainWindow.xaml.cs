@@ -16,7 +16,7 @@ namespace AsbackDPI.Wpf
         private const double ExpandedWidth = 1180;
         private const double ExpandedHeight = 800;
         private const double CompactWidth = 392;
-        private const double CompactHeight = 268;
+        private const double CompactHeight = 348;
 
         private System.Windows.Forms.NotifyIcon? _notifyIcon;
         private bool _isExplicitExit;
@@ -113,12 +113,17 @@ namespace AsbackDPI.Wpf
         {
             double targetWidth = expanded ? ExpandedWidth : CompactWidth;
             double targetHeight = expanded ? ExpandedHeight : CompactHeight;
-            var workArea = SystemParameters.WorkArea;
+            double targetLeft = Left + (Width - targetWidth) / 2.0;
+            double targetTop = Top + (Height - targetHeight) / 2.0;
 
-            double targetLeft = Math.Max(workArea.Left + 12, Math.Min(workArea.Right - targetWidth - 12, Left + (Width - targetWidth) / 2.0));
-            double targetTop = Math.Max(workArea.Top + 12, Math.Min(workArea.Bottom - targetHeight - 12, Top + (Height - targetHeight) / 2.0));
+            if (!_isSmokeTest)
+            {
+                var workArea = SystemParameters.WorkArea;
+                targetLeft = Math.Max(workArea.Left + 12, Math.Min(workArea.Right - targetWidth - 12, targetLeft));
+                targetTop = Math.Max(workArea.Top + 12, Math.Min(workArea.Bottom - targetHeight - 12, targetTop));
+            }
 
-            if (!animate || !IsLoaded)
+            void CommitSize()
             {
                 BeginAnimation(LeftProperty, null);
                 BeginAnimation(TopProperty, null);
@@ -128,12 +133,19 @@ namespace AsbackDPI.Wpf
                 Height = targetHeight;
                 Left = targetLeft;
                 Top = targetTop;
+            }
+
+            if (!animate || !IsLoaded)
+            {
+                CommitSize();
                 return;
             }
 
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
             var duration = TimeSpan.FromMilliseconds(240);
-            BeginAnimation(WidthProperty, new DoubleAnimation(Width, targetWidth, duration) { EasingFunction = ease });
+            var widthAnim = new DoubleAnimation(Width, targetWidth, duration) { EasingFunction = ease };
+            widthAnim.Completed += (_, _) => CommitSize();
+            BeginAnimation(WidthProperty, widthAnim);
             BeginAnimation(HeightProperty, new DoubleAnimation(Height, targetHeight, duration) { EasingFunction = ease });
             BeginAnimation(LeftProperty, new DoubleAnimation(Left, targetLeft, duration) { EasingFunction = ease });
             BeginAnimation(TopProperty, new DoubleAnimation(Top, targetTop, duration) { EasingFunction = ease });
@@ -229,7 +241,9 @@ namespace AsbackDPI.Wpf
             vm.PreviewThemeWithoutSave("TacticalHud");
             vm.IsRunning = true;
             vm.StatusText = "Koruma açık";
-            vm.StatusSubtext = "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
+            vm.StatusSubtext = vm.Config.EngineType == AsbackDPI.Core.Models.DpiEngineType.UserSpaceProxy
+                ? "Portatif proxy çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor."
+                : "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
             vm.PowerButtonText = "Durdur";
             vm.SessionUptime = "00:14:28";
             vm.LivePing = "18 ms";

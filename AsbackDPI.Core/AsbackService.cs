@@ -46,7 +46,7 @@ namespace AsbackDPI.Core
             Diagnostics = new DiagnosticService();
             NativeRunner = new NativeDpiRunner(Config, ResolveEffectivePreset);
 
-            if (Config.EnableWatchdog)
+            if (Config.EnableWatchdog && !IsEphemeralUiProcess())
             {
                 FailSafeWatchdog.Register();
             }
@@ -108,6 +108,7 @@ namespace AsbackDPI.Core
                 ProxyServer.Start();
                 PacServer.Start();
                 ApplyUserSpaceSystemProxy();
+                ProxyManager.EnableUserProxyEnvironment($"http://127.0.0.1:{Config.ProxyPort}");
             }
 
             OnEngineStateChanged?.Invoke(true);
@@ -180,10 +181,18 @@ namespace AsbackDPI.Core
                         ProxyServer.Start();
                         PacServer.Start();
                         ApplyUserSpaceSystemProxy();
+                        ProxyManager.EnableUserProxyEnvironment($"http://127.0.0.1:{Config.ProxyPort}");
                     }
                 }
             }
             catch { }
+        }
+
+        private static bool IsEphemeralUiProcess()
+        {
+            string commandLine = Environment.CommandLine ?? "";
+            return commandLine.Contains("--smoke-test", StringComparison.OrdinalIgnoreCase)
+                || commandLine.Contains("--render-previews", StringComparison.OrdinalIgnoreCase);
         }
 
         private static AppConfig LoadConfig()

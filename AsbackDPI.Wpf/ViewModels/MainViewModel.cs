@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -72,6 +73,7 @@ namespace AsbackDPI.Wpf.ViewModels
 
         private DateTime? _connectedSinceUtc;
         private int _pingCounter;
+        private int _liveFeedGeneration;
         private bool _isStartupInitialized;
 
         private string _currentTab = "Dashboard";
@@ -196,7 +198,7 @@ namespace AsbackDPI.Wpf.ViewModels
 
             TogglePackageCommand = new RelayCommand(param => TogglePackage(param as RulePackage));
             TogglePackageExpandCommand = new RelayCommand(param => TogglePackageExpand(param as RulePackage));
-            AddDomainToPackageCommand = new RelayCommand(AddDomainToSelectedPackage);
+            AddDomainToPackageCommand = new RelayCommand(param => AddDomainToPackage(param as RulePackage));
             RemoveDomainFromPackageCommand = new RelayCommand(param => RemoveDomainFromPackage(param as string));
             SaveAllRulesCommand = new RelayCommand(SaveAllSettings);
             SetSmartModeCommand = new RelayCommand(() => SetRoutingMode(RoutingMode.SmartBlacklist));
@@ -223,6 +225,7 @@ namespace AsbackDPI.Wpf.ViewModels
 
         public async Task RefreshLiveFeedAsync()
         {
+            int generation = Interlocked.Increment(ref _liveFeedGeneration);
             var probes = new (string Host, string Url, bool IsBypass)[]
             {
                 ("discord.com", "https://discord.com", true),
@@ -231,24 +234,30 @@ namespace AsbackDPI.Wpf.ViewModels
                 ("steampowered.com", "https://store.steampowered.com", false)
             };
 
-            var rows = new List<QuickFeedRow>();
+            var results = new List<(string Host, bool IsBypass, bool Success, long LatencyMs)>();
             foreach (var (host, url, isBypass) in probes)
             {
                 var res = await _service.Diagnostics.TestSingleUrlAsync(host, url, "Probe");
-                rows.Add(new QuickFeedRow
-                {
-                    Service = host,
-                    Latency = res.Success ? $"{res.LatencyMs} ms" : "Hata",
-                    Status = res.Success ? (isBypass ? "DPI BYPASS" : "DOĞRUDAN") : "ENGEL",
-                    BadgeBg = res.Success ? "#082E1E" : "#35111E",
-                    BadgeFg = res.Success ? "#00E676" : "#EF4444"
-                });
+                results.Add((host, isBypass, res.Success, res.LatencyMs));
             }
 
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
             {
+                if (generation != _liveFeedGeneration) return;
+                bool running = IsRunning;
                 QuickTrafficFeed.Clear();
-                foreach (var r in rows) QuickTrafficFeed.Add(r);
+                foreach (var result in results)
+                {
+                    bool protectedRoute = result.Success && result.IsBypass && running;
+                    QuickTrafficFeed.Add(new QuickFeedRow
+                    {
+                        Service = result.Host,
+                        Latency = result.Success ? $"{result.LatencyMs} ms" : "Hata",
+                        Status = !result.Success ? "Engel" : (protectedRoute ? "Korumalı" : "Doğrudan"),
+                        BadgeBg = result.Success ? "#082E1E" : "#35111E",
+                        BadgeFg = result.Success ? "#00E676" : "#EF4444"
+                    });
+                }
             });
         }
 
@@ -423,7 +432,7 @@ namespace AsbackDPI.Wpf.ViewModels
         public string RobloxHint => IsRobloxDetected ? "İstemci açık" : "İstemci bekleniyor";
         public string BankHint => IsBankRuleEnabled ? "Doğrudan rota" : "Muafiyet kapalı";
         public string DiscordChipText => !IsDiscordRuleEnabled ? "Kapalı" : (IsRunning ? "Korumalı" : (IsDiscordDetected ? "Açık" : "Bekliyor"));
-        public string RobloxChipText => !IsRobloxRuleEnabled ? "Kapalı" : (IsRunning ? "Korumalı" : (IsRobloxDetected ? "Açık" : "Kapalı"));
+        public string RobloxChipText => !IsRobloxRuleEnabled ? "Kapalı" : (IsRunning ? "Korumalı" : (IsRobloxDetected ? "Açık" : "Bekliyor"));
         public string BankChipText => IsBankRuleEnabled ? "Muaf" : "Kapalı";
         public bool DiscordChipOk => IsDiscordRuleEnabled && IsRunning;
         public bool RobloxChipOk => IsRobloxRuleEnabled && IsRunning;
@@ -728,7 +737,17 @@ namespace AsbackDPI.Wpf.ViewModels
         public DpiEngineType SelectedEngineType
         {
             get => Config.EngineType;
-            set { Config.EngineType = value; OnPropertyChanged(); _service.SaveConfig(); ShowToast("Motor türü güncellendi."); }
+            set
+            {
+                Config.EngineType = value;
+                OnPropertyChanged();
+                _service.SaveConfig();
+                if (IsRunning)
+                {
+                    StatusSubtext = RunningEngineStatusSubtext();
+                }
+                ShowToast("Motor türü güncellendi.");
+            }
         }
 
         public IspPreset SelectedIspPreset
@@ -951,14 +970,18 @@ namespace AsbackDPI.Wpf.ViewModels
             SelectedPackage = pkg;
         }
 
-        private void AddDomainToSelectedPackage()
+        private void AddDomainToPackage(RulePackage? package)
         {
-            if (SelectedPackage == null || string.IsNullOrWhiteSpace(NewDomainInput)) return;
+            var pkg = package
+                ?? Packages.FirstOrDefault(p => p.IsExpanded)
+                ?? SelectedPackage;
+            if (pkg == null || string.IsNullOrWhiteSpace(NewDomainInput)) return;
 
             string domain = NewDomainInput.Trim().ToLowerInvariant();
-            if (!SelectedPackage.Domains.Contains(domain))
+            if (!pkg.Domains.Contains(domain))
             {
-                SelectedPackage.Domains.Insert(0, domain);
+                pkg.Domains.Insert(0, domain);
+                SelectedPackage = pkg;
                 NewDomainInput = "";
                 _service.SaveConfig();
                 ShowToast($"'{domain}' eklendi.");
@@ -969,11 +992,9 @@ namespace AsbackDPI.Wpf.ViewModels
         {
             if (string.IsNullOrEmpty(domain)) return;
 
-            var pkg = Packages.FirstOrDefault(p => p.Domains.Contains(domain));
-            if (pkg == null && SelectedPackage != null && SelectedPackage.Domains.Contains(domain))
-            {
-                pkg = SelectedPackage;
-            }
+            var pkg = Packages.FirstOrDefault(p => p.IsExpanded && p.Domains.Contains(domain))
+                ?? (SelectedPackage != null && SelectedPackage.Domains.Contains(domain) ? SelectedPackage : null)
+                ?? Packages.FirstOrDefault(p => p.Domains.Contains(domain));
             if (pkg == null) return;
 
             pkg.Domains.Remove(domain);
@@ -1105,9 +1126,10 @@ namespace AsbackDPI.Wpf.ViewModels
                 {
                     _connectedSinceUtc = DateTime.UtcNow;
                     StatusText = "Koruma açık";
-                    StatusSubtext = "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
+                    StatusSubtext = RunningEngineStatusSubtext();
                     PowerButtonText = "Durdur";
                     ShowToast("AsbackDPI koruma kalkanı başlatıldı!");
+                    RelabelProtectedFeedRows();
                     _ = RefreshLiveFeedAsync();
                 }
                 else
@@ -1117,6 +1139,8 @@ namespace AsbackDPI.Wpf.ViewModels
                     StatusText = "Koruma kapalı";
                     StatusSubtext = "Başlatmak için korumayı açın. Banka ve e-Devlet trafiği doğrudan kalır.";
                     PowerButtonText = "Başlat";
+                    RelabelUnprotectedFeedRows();
+                    _ = RefreshLiveFeedAsync();
                     ShowToast("AsbackDPI durduruldu.");
                 }
                 OnAnimationsRefreshRequested?.Invoke();
@@ -1144,13 +1168,16 @@ namespace AsbackDPI.Wpf.ViewModels
                 }
 
                 // Sağ alt hızlı tabloyu da canlı trafikle güncelle
-                var existing = QuickTrafficFeed.FirstOrDefault(r => string.Equals(r.Service, host, StringComparison.OrdinalIgnoreCase));
+                var existing = QuickTrafficFeed.FirstOrDefault(r => HostsMatch(r.Service, host));
+                string latency = existing != null && existing.Latency.Contains("ms", StringComparison.OrdinalIgnoreCase)
+                    ? existing.Latency
+                    : "--";
                 if (existing != null) QuickTrafficFeed.Remove(existing);
                 QuickTrafficFeed.Insert(0, new QuickFeedRow
                 {
                     Service = host,
-                    Latency = item.Time,
-                    Status = item.ActionBadge,
+                    Latency = latency,
+                    Status = isDpi && IsRunning ? "Korumalı" : "Doğrudan",
                     BadgeBg = item.BadgeBackground,
                     BadgeFg = item.BadgeForeground
                 });
@@ -1236,6 +1263,89 @@ namespace AsbackDPI.Wpf.ViewModels
                 }
             }
             catch { }
+        }
+
+        private string RunningEngineStatusSubtext() =>
+            Config.EngineType == DpiEngineType.UserSpaceProxy
+                ? "Portatif proxy çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor."
+                : "WinDivert motoru çalışıyor. Banka ve e-Devlet trafiği doğrudan kalıyor.";
+
+        private static bool HostsMatch(string left, string right)
+        {
+            string a = NormalizeHost(left);
+            string b = NormalizeHost(right);
+            if (a.Length == 0 || b.Length == 0) return false;
+            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return true;
+            if (a.EndsWith("." + b, StringComparison.OrdinalIgnoreCase) || b.EndsWith("." + a, StringComparison.OrdinalIgnoreCase)) return true;
+
+            bool leftDiscord = a.Contains("discord", StringComparison.OrdinalIgnoreCase);
+            bool rightDiscord = b.Contains("discord", StringComparison.OrdinalIgnoreCase);
+            if (leftDiscord && rightDiscord) return true;
+
+            return IsRobloxFeedHost(a) && IsRobloxFeedHost(b);
+        }
+
+        private static bool IsRobloxFeedHost(string host) =>
+            host.Contains("roblox", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("rbxcdn", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("rbxtrk", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("rbxinfra", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("arkoselabs", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("funcaptcha", StringComparison.OrdinalIgnoreCase)
+            || host.Contains("simulprod", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("rbx.com", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".rbx.com", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsBypassFeedHost(string host)
+        {
+            string value = NormalizeHost(host);
+            return value.Contains("discord", StringComparison.OrdinalIgnoreCase) || IsRobloxFeedHost(value);
+        }
+
+        private void RelabelProtectedFeedRows()
+        {
+            for (int i = 0; i < QuickTrafficFeed.Count; i++)
+            {
+                var row = QuickTrafficFeed[i];
+                if (!IsBypassFeedHost(row.Service)) continue;
+                if (!row.Latency.Contains("ms", StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.Equals(row.Status, "Korumalı", StringComparison.OrdinalIgnoreCase)) continue;
+                QuickTrafficFeed[i] = new QuickFeedRow
+                {
+                    Service = row.Service,
+                    Latency = row.Latency,
+                    Status = "Korumalı",
+                    BadgeBg = row.BadgeBg,
+                    BadgeFg = row.BadgeFg
+                };
+            }
+        }
+
+        private void RelabelUnprotectedFeedRows()
+        {
+            for (int i = 0; i < QuickTrafficFeed.Count; i++)
+            {
+                var row = QuickTrafficFeed[i];
+                if (!string.Equals(row.Status, "Korumalı", StringComparison.OrdinalIgnoreCase)) continue;
+                QuickTrafficFeed[i] = new QuickFeedRow
+                {
+                    Service = row.Service,
+                    Latency = row.Latency,
+                    Status = "Doğrudan",
+                    BadgeBg = row.BadgeBg,
+                    BadgeFg = row.BadgeFg
+                };
+            }
+        }
+
+        private static string NormalizeHost(string host)
+        {
+            string value = (host ?? "").Trim().TrimEnd('.').ToLowerInvariant();
+            if (value.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
+            {
+                value = value[4..];
+            }
+            return value;
         }
 
         private void CopyToClipboard(string text, string toastMsg)
