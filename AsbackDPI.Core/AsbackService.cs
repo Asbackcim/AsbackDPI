@@ -108,7 +108,9 @@ namespace AsbackDPI.Core
                 ProxyServer.Start();
                 PacServer.Start();
                 ApplyUserSpaceSystemProxy();
-                ProxyManager.EnableUserProxyEnvironment($"http://127.0.0.1:{Config.ProxyPort}");
+                SystemProxyManager.ClearOwnedUserProxyEnvironment();
+                DiscordProxyBridge.Enable(Config.ProxyPort);
+                PrefetchProtectedHosts();
             }
 
             OnEngineStateChanged?.Invoke(true);
@@ -133,6 +135,7 @@ namespace AsbackDPI.Core
             NativeRunner.Stop();
             ProxyServer.Stop();
             PacServer.Stop();
+            DiscordProxyBridge.Disable();
 
             // Tüm proxy ve ağ ayarlarını güvenle doğrudan erişime döndür
             SystemProxyManager.RestoreDirectAccess();
@@ -181,11 +184,23 @@ namespace AsbackDPI.Core
                         ProxyServer.Start();
                         PacServer.Start();
                         ApplyUserSpaceSystemProxy();
-                        ProxyManager.EnableUserProxyEnvironment($"http://127.0.0.1:{Config.ProxyPort}");
+                        SystemProxyManager.ClearOwnedUserProxyEnvironment();
+                        DiscordProxyBridge.Enable(Config.ProxyPort);
+                        PrefetchProtectedHosts();
                     }
                 }
             }
             catch { }
+        }
+
+        private void PrefetchProtectedHosts()
+        {
+            foreach (var domain in Config.TargetDomains)
+            {
+                string host = (domain ?? "").Trim().TrimStart('*').TrimStart('.');
+                if (string.IsNullOrWhiteSpace(host) || host.Contains('*')) continue;
+                _ = DoHClient.ResolveAsync(host);
+            }
         }
 
         private static bool IsEphemeralUiProcess()

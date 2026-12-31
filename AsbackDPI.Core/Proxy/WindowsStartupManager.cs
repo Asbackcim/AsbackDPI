@@ -64,7 +64,9 @@ namespace AsbackDPI.Core.Proxy
             if (TryQueryScheduledTask(out string taskTarget))
             {
                 bool pointsToDotnet = taskTarget.Contains("dotnet.exe", StringComparison.OrdinalIgnoreCase);
-                bool validExe = !string.IsNullOrEmpty(taskTarget) && !pointsToDotnet;
+                bool matchesCurrent = string.IsNullOrEmpty(currentExe) ||
+                    taskTarget.Equals(currentExe, StringComparison.OrdinalIgnoreCase);
+                bool validExe = !string.IsNullOrEmpty(taskTarget) && !pointsToDotnet && matchesCurrent;
                 return new StartupStatusInfo
                 {
                     IsEnabled = true,

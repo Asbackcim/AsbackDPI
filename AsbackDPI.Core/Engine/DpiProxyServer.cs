@@ -231,7 +231,7 @@ namespace AsbackDPI.Core.Engine
                         SendBufferSize = SocketBufferSize
                     };
                     using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(token);
-                    connectCts.CancelAfter(TimeSpan.FromSeconds(3));
+                    connectCts.CancelAfter(TimeSpan.FromSeconds(8));
                     await rc.ConnectAsync(ip, port, connectCts.Token);
                     remoteClient = rc;
                     remoteStream = rc.GetStream();
@@ -329,7 +329,7 @@ namespace AsbackDPI.Core.Engine
                 SendBufferSize = SocketBufferSize
             };
             using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(token);
-            connectCts.CancelAfter(TimeSpan.FromSeconds(3));
+            connectCts.CancelAfter(TimeSpan.FromSeconds(8));
             await remoteClient.ConnectAsync(ips[0], port, connectCts.Token);
             using var remoteStream = remoteClient.GetStream();
 

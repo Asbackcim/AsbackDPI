@@ -79,29 +79,7 @@ namespace AsbackDPI.Core.Proxy
             }
         }
 
-        public static void RestoreDirectAccess()
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings", true);
-                if (key != null)
-                {
-                    key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
-                    key.DeleteValue("ProxyServer", false);
-                    key.DeleteValue("ProxyOverride", false);
-                    key.DeleteValue("AutoConfigURL", false);
-                }
-                ClearOwnedUserProxyEnvironment();
-                NotifyWinINet();
-                DnsFlushResolverCache();
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"RestoreDirectAccess hatası: {ex.Message}");
-            }
-        }
-
-        private static void ClearOwnedUserProxyEnvironment()
+        public static void ClearOwnedUserProxyEnvironment()
         {
             foreach (var name in new[] { "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY" })
             {
@@ -117,6 +95,29 @@ namespace AsbackDPI.Core.Proxy
             if (string.Equals(noProxy, "localhost,127.0.0.1", StringComparison.OrdinalIgnoreCase))
             {
                 Environment.SetEnvironmentVariable("NO_PROXY", null, EnvironmentVariableTarget.User);
+            }
+        }
+
+        public static void RestoreDirectAccess()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings", true);
+                if (key != null)
+                {
+                    key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
+                    key.DeleteValue("ProxyServer", false);
+                    key.DeleteValue("ProxyOverride", false);
+                    key.DeleteValue("AutoConfigURL", false);
+                }
+                ClearOwnedUserProxyEnvironment();
+                DiscordProxyBridge.Disable();
+                NotifyWinINet();
+                DnsFlushResolverCache();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"RestoreDirectAccess hatası: {ex.Message}");
             }
         }
 
